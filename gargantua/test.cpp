@@ -1,26 +1,30 @@
 #include <iostream>
 #include <fstream>
 #include <cmath>
+#include <vector>
+#include <CL/cl.h>
 
 struct s_Color {
     unsigned char r, g, b;
 };
 
 int main () {
-    const int width = 800, height = 600;
-    std::ofstream img("gargantua.ppm");
-    img << "P3\n" << width << ' ' << height << "\n255\n";
+cl_uint numPlatforms;
+clGetPlatformIDs(0, nullptr, &numPlatforms);
+std::vector<cl_platform_id> platforms(numPlatforms);
+clGetPlatformIDs(numPlatforms, platforms.data(), nullptr);
 
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            double u = (double)x / width;
-            double v = (double)y / height;
+for (auto plat : platforms) {
+    cl_uint numDevices;
+    clGetDeviceIDs(plat, CL_DEVICE_TYPE_ALL, 0, nullptr, &numDevices);
+    std::vector<cl_device_id> devices(numDevices);
+    clGetDeviceIDs(plat, CL_DEVICE_TYPE_ALL, numDevices, devices.data(), nullptr);
 
-            int r = int(255 * (0.1 + 0.9 * u));
-            int g = int(255 * (0.1 + 0.9 * v));
-            int b = 50;
-
-            img << r << " " << g << " " << b << "\n"; 
-        }
+    for (auto dev : devices) {
+        char name[128];
+        clGetDeviceInfo(dev, CL_DEVICE_NAME, sizeof(name), name, nullptr);
+        std::cout << "Device found: " << name << std::endl;
     }
+}
+
 }
